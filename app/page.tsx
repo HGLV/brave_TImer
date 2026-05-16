@@ -1,65 +1,106 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import { useCallback, useEffect, useState } from "react";
+import Link from "next/link";
+import { BarChart2, BookOpen } from "lucide-react";
+import { Card, CardContent } from "@/components/ui/card";
+import { StudyTimer } from "@/components/study-timer";
+import { DailyProgress } from "@/components/daily-progress";
+import { GoalDialog } from "@/components/goal-dialog";
+import { getTodayTotal, getSettings, formatHours } from "@/lib/storage";
+
+export default function HomePage() {
+  const [todayTotal, setTodayTotal] = useState(0);
+  const [goalSeconds, setGoalSeconds] = useState(36000);
+  const [currentElapsed, setCurrentElapsed] = useState(0);
+
+  useEffect(() => {
+    setTodayTotal(getTodayTotal());
+    setGoalSeconds(getSettings().dailyGoalSeconds);
+  }, []);
+
+  const handleSessionSaved = useCallback(() => {
+    setTodayTotal(getTodayTotal());
+    setCurrentElapsed(0);
+  }, []);
+
+  const handleGoalChange = useCallback((seconds: number) => {
+    setGoalSeconds(seconds);
+  }, []);
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
+    <main className="min-h-screen flex flex-col items-center bg-background px-4 py-6">
+      <div className="w-full max-w-md flex flex-col gap-6">
+        <header className="flex items-center justify-between">
+          <div className="flex items-center gap-2">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-primary">
+              <BookOpen className="h-5 w-5 text-primary-foreground" />
+            </div>
+            <div>
+              <h1 className="text-xl font-bold tracking-tight text-foreground leading-none">
+                열품타
+              </h1>
+              <p className="text-xs text-muted-foreground">열공 품위있게 타이머</p>
+            </div>
+          </div>
+          <div className="flex items-center gap-1">
+            <Link
+              href="/stats"
+              className="flex h-9 w-9 items-center justify-center rounded-full text-muted-foreground hover:bg-accent hover:text-accent-foreground transition-colors"
+              aria-label="통계 보기"
             >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
+              <BarChart2 className="h-5 w-5" />
+            </Link>
+            <GoalDialog onGoalChange={handleGoalChange} />
+          </div>
+        </header>
+
+        <Card className="border-0 shadow-lg bg-white">
+          <CardContent className="flex flex-col items-center py-10 px-6">
+            <StudyTimer
+              onSessionSaved={handleSessionSaved}
+              onElapsedChange={setCurrentElapsed}
             />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+          </CardContent>
+        </Card>
+
+        <Card className="border-0 shadow-sm">
+          <CardContent className="py-5 px-5">
+            <DailyProgress
+              todayTotal={todayTotal}
+              goalSeconds={goalSeconds}
+              currentElapsed={currentElapsed}
+            />
+          </CardContent>
+        </Card>
+
+        <div className="grid grid-cols-2 gap-3">
+          <Card className="border-0 shadow-sm">
+            <CardContent className="py-4 px-4 text-center">
+              <p className="text-xs text-muted-foreground mb-1">오늘 저장된 기록</p>
+              <p className="text-xl font-bold text-foreground">
+                {formatHours(todayTotal)}
+              </p>
+            </CardContent>
+          </Card>
+          <Card className="border-0 shadow-sm">
+            <CardContent className="py-4 px-4 text-center">
+              <p className="text-xs text-muted-foreground mb-1">오늘 목표</p>
+              <p className="text-xl font-bold text-primary">
+                {formatHours(goalSeconds)}
+              </p>
+            </CardContent>
+          </Card>
         </div>
-      </main>
-    </div>
+
+        <Link
+          href="/stats"
+          className="flex items-center justify-center gap-2 rounded-xl border border-border bg-white py-3.5 text-sm font-medium text-foreground shadow-sm hover:bg-accent transition-colors"
+        >
+          <BarChart2 className="h-4 w-4 text-primary" />
+          공부 통계 보기
+        </Link>
+      </div>
+    </main>
   );
 }
